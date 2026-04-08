@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast Lookup</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif; 
+            margin: 20px;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Weather Forecast Lookup</h1>
+    <p>Enter your zip code to get the current weather forecast</p>
+    <form id="weatherForm">
+        <label for="zipcode">Zip Code:</label>
+        <input type="text" id="zipcode" placeholder="Enter 5-digit zip code" required>
+        <button type="submit">Get Weather Forecast</button>
+    </form>
+    <div id="loading" style="display: none;">Fetching weather data...</div>
+    <div id="error" class="error" style="display: none;"></div>
+    <div id="locationInfo" style="display: none;"></div>
+    <div id="forecast" style="display: none;">
+        <h2>7 Day Forecast</h2>
+        <div id="forecastPeriods"></div>
+        <h2>Hourly Forecast (Next 24 Hours)</h2>
+        <div id="hourlyPeriods"></div>
+    </div>
+
+    <script>
+        // weather fetch
+        document.getElementById('weatherForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            console.log('form submitted');
+
+            const zipcode = document.getElementById('zipcode').value.trim();
+            if (!zipcode || zipcode.length !== 5 || isNaN(zipcode)) {
+                showError('Bad zip');
+                return;
+            }
+
+            showLoading();
+            hideError();
+            hideLocation();
+            hideForecast();
+
+            try {
+                console.log('getting location');
+                const locationResponse = await fetch(`http://api.zippopotam.us/us/${zipcode}`);
+                if (!locationResponse.ok) throw new Error('Bad zip');
+                const locationData = await locationResponse.json();
+                const place = locationData.places[0];
+
+                document.getElementById('locationInfo').innerHTML = `
+                    <h3>Location</h3>
+                    <p>City: ${place['place name']}</p>
+                    <p>State: ${place.state}</p>
+                    <p>Lat: ${place.latitude}</p>
+                    <p>Long: ${place.longitude}</p>
+                    
+                `;
+                showLocation();
+
+                console.log('getting weather');
+                const pointsResponse = await fetch(`https://api.weather.gov/points/${place.latitude},${place.longitude}`);
+                if (!pointsResponse.ok) throw new Error('No weather');
+                const pointsData = await pointsResponse.json();
+
+                const forecastResponse = await fetch(pointsData.properties.forecast);
+                const forecastData = await forecastResponse.json();
+
+                const hourlyResponse = await fetch(pointsData.properties.forecastHourly);
+                const hourlyData = await hourlyResponse.json();
+
+                displayForecast(forecastData.properties.periods);
+                displayHourly(hourlyData.properties.periods.slice(0, 24));
+
+                showForecast();
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                hideLoading();
+            }
+        });
+
+        function showLoading() { document.getElementById('loading').style.display = 'block'; }
+        function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+        function showError(message) { document.getElementById('error').textContent = message; document.getElementById('error').style.display = 'block'; }
+        function hideError() { document.getElementById('error').style.display = 'none'; }
+        function showLocation() { document.getElementById('locationInfo').style.display = 'block'; }
+        function hideLocation() { document.getElementById('locationInfo').style.display = 'none'; }
+        function showForecast() { document.getElementById('forecast').style.display = 'block'; }
+        function hideForecast() { document.getElementById('forecast').style.display = 'none'; }
+
+        function displayForecast(periods) {
+            const container = document.getElementById('forecastPeriods');
+            container.innerHTML = '';
+            periods.forEach(period => {
+                const div = document.createElement('div');
+                div.className = 'period';
+                div.innerHTML = `<img src="${period.icon}" alt="${period.shortForecast}"><div><strong>${period.name}: ${period.temperature}°${period.temperatureUnit}</strong><br>${period.shortForecast}<br>${period.detailedForecast}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function displayHourly(periods) {
+            const container = document.getElementById('hourlyPeriods');
+            container.innerHTML = '';
+            periods.forEach(period => {
+                const time = new Date(period.startTime).toLocaleString();
+                const div = document.createElement('div');
+                div.className = 'period';
+                div.innerHTML = `<img src="${period.icon}" alt="${period.shortForecast}"><div><strong>${time}: ${period.temperature}°${period.temperatureUnit}</strong><br>${period.shortForecast}<br>Wind: ${period.windSpeed} ${period.windDirection}</div>`;
+                container.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>

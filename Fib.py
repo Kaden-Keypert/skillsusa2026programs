@@ -1,6 +1,19 @@
-    # Fibonacci Sequence Generator
-    # This script simulates a command-line tool that generates Fibonacci sequences
-    # based on user input with various formatting options.
+# Fibonacci Sequence Generator
+# This script simulates a command-line tool that generates Fibonacci sequences
+# based on user input with various formatting options.
+
+# Function to generate Fibonacci sequence
+def fibonacci(n):
+    if n <= 0:
+        return []
+    sequence = [0]
+    if n == 1:
+        return sequence
+    sequence.append(1)
+    while len(sequence) < n:
+        sequence.append(sequence[-1] + sequence[-2])
+    return sequence
+
 while True:
     command = input("command: ")
 
@@ -70,18 +83,6 @@ while True:
             elif count < 0:
                 print("Error: count must be zero or a positive integer.")
             else:
-                # Function to generate Fibonacci sequence
-                def fibonacci(n):
-                    if n <= 0:
-                        return []
-                    sequence = [0]
-                    if n == 1:
-                        return sequence
-                    sequence.append(1)
-                    while len(sequence) < n:
-                        sequence.append(sequence[-1] + sequence[-2])
-                    return sequence
-
                 # Generate the sequence
                 sequence = fibonacci(count)
 
